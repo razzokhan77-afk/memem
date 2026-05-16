@@ -1,0 +1,4 @@
+import Link from 'next/link';
+import type { Book } from '@/lib/api';
+import { money } from '@/lib/currency';
+export function BookCard({ book }: { book: Book }) { return <Link href={`/books/${book.id}`} className="card block transition hover:-translate-y-1 hover:shadow-lg"><div className="mb-4 flex h-44 items-center justify-center rounded-xl bg-gradient-to-br from-brand-500 to-indigo-600 text-5xl font-black text-white">{book.title.slice(0,1)}</div><h3 className="line-clamp-1 text-lg font-bold">{book.title}</h3><p className="text-sm text-slate-500">{book.author?.name ?? 'Unknown'} · ⭐ {book.avgRating.toFixed?.(1) ?? book.avgRating}</p><p className="mt-2 line-clamp-2 text-sm text-slate-600 dark:text-slate-300">{book.description}</p><div className="mt-4 font-bold text-brand-700 dark:text-brand-50">{book.isFree ? 'Free' : money(book.priceCents)}</div></Link>; }

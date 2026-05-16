@@ -1,0 +1,10 @@
+import { Router } from 'express';
+import { Role } from '@prisma/client';
+import { auth, requireRole } from '../middleware/auth.js';
+import * as c from '../controllers/admin.controller.js';
+export const adminRoutes = Router();
+adminRoutes.use(auth, requireRole(Role.ADMIN));
+adminRoutes.get('/analytics', c.analytics);
+adminRoutes.patch('/users/:id/ban', c.banUser);
+adminRoutes.post('/categories', c.createCategory);
+adminRoutes.get('/withdrawals', c.withdrawals);

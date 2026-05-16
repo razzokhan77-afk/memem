@@ -1,0 +1,270 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+
+enum Role { USER AUTHOR ADMIN }
+enum BookStatus { DRAFT PENDING APPROVED REJECTED BANNED }
+enum OrderStatus { PENDING PAID FAILED REFUNDED }
+enum WithdrawalStatus { PENDING APPROVED REJECTED PAID }
+enum NotificationType { ORDER PAYMENT BOOK SYSTEM REPORT }
+enum Currency { USD EUR GBP PKR INR AED SAR CAD AUD }
+
+model User {
+  id              String   @id @default(cuid())
+  email           String   @unique
+  passwordHash    String?
+  name            String
+  avatarUrl       String?
+  role            Role     @default(USER)
+  isBanned        Boolean  @default(false)
+  locale          String   @default("en")
+  timezone        String   @default("UTC")
+  currency        Currency @default(USD)
+  googleId        String?  @unique
+  referralCode    String   @unique
+  referredById    String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  books           Book[]   @relation("AuthorBooks")
+  reviews         Review[]
+  library         LibraryItem[]
+  wishlist        WishlistItem[]
+  orders          Order[]  @relation("BuyerOrders")
+  sales           OrderItem[] @relation("SellerOrderItems")
+  wallet          Wallet?
+  withdrawals     WithdrawalRequest[]
+  notifications   Notification[]
+  bookmarks       Bookmark[]
+  readingProgress ReadingProgress[]
+  reports         Report[] @relation("Reporter")
+  sessions        RefreshToken[]
+  readingStreak   ReadingStreak?
+  referredBy      User? @relation("Referrals", fields: [referredById], references: [id])
+  referrals       User[] @relation("Referrals")
+
+  @@index([role])
+  @@index([createdAt])
+}
+
+model RefreshToken {
+  id String @id @default(cuid())
+  userId String
+  tokenHash String @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model Category {
+  id String @id @default(cuid())
+  name String
+  slug String @unique
+  parentId String?
+  parent Category? @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  books Book[]
+}
+
+model Book {
+  id              String @id @default(cuid())
+  title           String
+  slug            String @unique
+  description     String
+  authorId        String
+  categoryId      String
+  language        String @default("en")
+  currency        Currency @default(USD)
+  priceCents      Int @default(0)
+  isFree          Boolean @default(true)
+  status          BookStatus @default(PENDING)
+  fileKey         String
+  fileType        String
+  fileSize        Int
+  coverKey        String?
+  previewKey      String?
+  drmWatermark    Boolean @default(true)
+  downloadsCount  Int @default(0)
+  salesCount      Int @default(0)
+  avgRating       Float @default(0)
+  ratingCount     Int @default(0)
+  approvedAt      DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  author          User @relation("AuthorBooks", fields: [authorId], references: [id])
+  category        Category @relation(fields: [categoryId], references: [id])
+  reviews         Review[]
+  libraryItems    LibraryItem[]
+  wishlistItems   WishlistItem[]
+  orderItems      OrderItem[]
+  readingProgress ReadingProgress[]
+  bookmarks       Bookmark[]
+  reports         Report[]
+
+  @@index([title])
+  @@index([authorId])
+  @@index([categoryId])
+  @@index([status, createdAt])
+  @@index([isFree, priceCents])
+  @@index([language])
+  @@index([avgRating])
+}
+
+model LibraryItem {
+  id String @id @default(cuid())
+  userId String
+  bookId String
+  acquiredAt DateTime @default(now())
+  source String @default("free")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  @@unique([userId, bookId])
+  @@index([userId])
+}
+
+model WishlistItem {
+  id String @id @default(cuid())
+  userId String
+  bookId String
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  @@unique([userId, bookId])
+}
+
+model Review {
+  id String @id @default(cuid())
+  userId String
+  bookId String
+  rating Int
+  comment String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  @@unique([userId, bookId])
+  @@index([bookId, rating])
+}
+
+model Order {
+  id String @id @default(cuid())
+  buyerId String
+  status OrderStatus @default(PENDING)
+  currency Currency
+  subtotalCents Int
+  platformFeeCents Int
+  totalCents Int
+  stripeSessionId String? @unique
+  stripePaymentIntentId String? @unique
+  createdAt DateTime @default(now())
+  paidAt DateTime?
+  buyer User @relation("BuyerOrders", fields: [buyerId], references: [id])
+  items OrderItem[]
+  @@index([buyerId, createdAt])
+  @@index([status])
+}
+
+model OrderItem {
+  id String @id @default(cuid())
+  orderId String
+  bookId String
+  sellerId String
+  priceCents Int
+  platformFeeCents Int
+  sellerEarningCents Int
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id])
+  seller User @relation("SellerOrderItems", fields: [sellerId], references: [id])
+  @@index([sellerId])
+  @@index([bookId])
+}
+
+model Wallet {
+  id String @id @default(cuid())
+  userId String @unique
+  balanceCents Int @default(0)
+  pendingCents Int @default(0)
+  currency Currency @default(USD)
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model WithdrawalRequest {
+  id String @id @default(cuid())
+  userId String
+  amountCents Int
+  currency Currency
+  status WithdrawalStatus @default(PENDING)
+  payoutAccount String
+  createdAt DateTime @default(now())
+  resolvedAt DateTime?
+  user User @relation(fields: [userId], references: [id])
+  @@index([userId, status])
+}
+
+model ReadingProgress {
+  id String @id @default(cuid())
+  userId String
+  bookId String
+  currentPage Int @default(1)
+  totalPages Int?
+  percent Float @default(0)
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  @@unique([userId, bookId])
+}
+
+model Bookmark {
+  id String @id @default(cuid())
+  userId String
+  bookId String
+  page Int
+  note String?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  @@index([userId, bookId])
+}
+
+model ReadingStreak {
+  id String @id @default(cuid())
+  userId String @unique
+  currentDays Int @default(0)
+  bestDays Int @default(0)
+  lastReadDate DateTime?
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id String @id @default(cuid())
+  userId String
+  type NotificationType
+  title String
+  body String
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, readAt])
+}
+
+model Report {
+  id String @id @default(cuid())
+  reporterId String
+  bookId String?
+  reason String
+  resolved Boolean @default(false)
+  createdAt DateTime @default(now())
+  reporter User @relation("Reporter", fields: [reporterId], references: [id])
+  book Book? @relation(fields: [bookId], references: [id])
+}
+
+model AiRecommendationEvent {
+  id String @id @default(cuid())
+  userId String
+  bookId String
+  score Float
+  reason String
+  createdAt DateTime @default(now())
+  @@index([userId, score])
+}

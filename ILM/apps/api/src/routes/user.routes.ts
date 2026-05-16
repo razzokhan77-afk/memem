@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import { auth } from '../middleware/auth.js';
+import * as c from '../controllers/user.controller.js';
+export const userRoutes = Router();
+userRoutes.use(auth);
+userRoutes.get('/library', c.library);
+userRoutes.get('/wishlist', c.wishlist);
+userRoutes.post('/wishlist/:bookId', c.addWishlist);
+userRoutes.put('/progress/:bookId', c.progress);
+userRoutes.post('/bookmarks/:bookId', c.bookmark);
+userRoutes.get('/notifications', c.notifications);

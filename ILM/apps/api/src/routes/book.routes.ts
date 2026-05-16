@@ -1,0 +1,15 @@
+import { Router } from 'express';
+import { Role } from '@prisma/client';
+import { auth, requireRole } from '../middleware/auth.js';
+import { uploadBookAssets } from '../middleware/upload.js';
+import * as c from '../controllers/book.controller.js';
+export const bookRoutes = Router();
+bookRoutes.get('/', c.list);
+bookRoutes.get('/recommendations/me', auth, c.recommendations);
+bookRoutes.get('/:id', c.get);
+bookRoutes.post('/', auth, requireRole(Role.USER, Role.AUTHOR, Role.ADMIN), uploadBookAssets, c.create);
+bookRoutes.post('/:id/library', auth, c.addFreeToLibrary);
+bookRoutes.get('/:id/access', auth, c.access);
+bookRoutes.post('/:id/reviews', auth, c.review);
+bookRoutes.patch('/:id/approve', auth, requireRole(Role.ADMIN), c.approve);
+bookRoutes.patch('/:id/reject', auth, requireRole(Role.ADMIN), c.reject);

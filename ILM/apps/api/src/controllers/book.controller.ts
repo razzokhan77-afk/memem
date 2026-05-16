@@ -1,0 +1,15 @@
+import { Role } from '@prisma/client';
+import { prisma } from '../config/db.js';
+import { asyncHandler } from '../utils/asyncHandler.js';
+import { AppError, ok } from '../utils/http.js';
+import * as bookService from '../services/book.service.js';
+import * as recService from '../services/recommendation.service.js';
+export const create = asyncHandler(async (req, res) => ok(res, await bookService.createBook(req.user!.id, req.body, req.files as any), 201));
+export const list = asyncHandler(async (req, res) => ok(res, await bookService.listBooks(req.query)));
+export const get = asyncHandler(async (req, res) => ok(res, await bookService.getBook(req.params.id)));
+export const access = asyncHandler(async (req, res) => ok(res, await bookService.getAccessUrl(req.user!.id, req.params.id, req.query.mode === 'download' ? 'download' : 'read')));
+export const approve = asyncHandler(async (req, res) => ok(res, await prisma.book.update({ where: { id: req.params.id }, data: { status: 'APPROVED', approvedAt: new Date() } })));
+export const reject = asyncHandler(async (req, res) => ok(res, await prisma.book.update({ where: { id: req.params.id }, data: { status: 'REJECTED' } })));
+export const addFreeToLibrary = asyncHandler(async (req, res) => { const b=await prisma.book.findUnique({where:{id:req.params.id}}); if(!b?.isFree) throw new AppError(400,'Not a free book','NOT_FREE'); return ok(res, await prisma.libraryItem.upsert({ where: { userId_bookId: { userId: req.user!.id, bookId: req.params.id } }, update: {}, create: { userId: req.user!.id, bookId: req.params.id, source: 'free' } })); });
+export const review = asyncHandler(async (req,res)=> { const r = await prisma.review.upsert({ where: { userId_bookId: { userId: req.user!.id, bookId: req.params.id } }, update: req.body, create: { userId: req.user!.id, bookId: req.params.id, ...req.body } }); const agg = await prisma.review.aggregate({ where: { bookId: req.params.id }, _avg: { rating: true }, _count: true }); await prisma.book.update({ where: { id: req.params.id }, data: { avgRating: agg._avg.rating ?? 0, ratingCount: agg._count } }); ok(res, r); });
+export const recommendations = asyncHandler(async (req,res)=>ok(res, await recService.recommendationsFor(req.user!.id)));

@@ -1,0 +1,12 @@
+import { Router } from 'express';
+import { auth } from '../middleware/auth.js';
+import { validate } from '../middleware/validate.js';
+import { loginSchema, registerSchema } from '../validators/auth.js';
+import * as c from '../controllers/auth.controller.js';
+import { passport } from '../config/passport.js';
+export const authRoutes = Router();
+authRoutes.post('/register', validate(registerSchema), c.register);
+authRoutes.post('/login', validate(loginSchema), c.login);
+authRoutes.get('/google', passport.authenticate('google', { scope: ['profile','email'], session: false }));
+authRoutes.get('/google/callback', passport.authenticate('google', { session: false, failureRedirect: '/auth/login' }), c.googleCallback);
+authRoutes.get('/me', auth, c.me);

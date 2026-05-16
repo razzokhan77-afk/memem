@@ -1,0 +1,3 @@
+import type { Config } from 'tailwindcss';
+const config: Config = { darkMode: 'class', content: ['./src/**/*.{ts,tsx}'], theme: { extend: { colors: { brand: { 50:'#eef9ff', 500:'#0ea5e9', 700:'#0369a1' } } } }, plugins: [require('@tailwindcss/forms')] };
+export default config;

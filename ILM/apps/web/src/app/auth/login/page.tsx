@@ -1,0 +1,4 @@
+'use client';
+import { FormEvent, useState } from 'react';
+import { api, setToken } from '@/lib/api';
+export default function Login(){ const [err,setErr]=useState(''); async function submit(e:FormEvent<HTMLFormElement>){ e.preventDefault(); setErr(''); const d=Object.fromEntries(new FormData(e.currentTarget)); try{const r=await api<{accessToken:string}>('/auth/login',{method:'POST',body:JSON.stringify(d)}); setToken(r.accessToken); location.href='/library';}catch(e:any){setErr(e.message)} } return <form onSubmit={submit} className="card mx-auto max-w-md space-y-4"><h1 className="text-2xl font-black">Login</h1>{err&&<p className="text-red-500">{err}</p>}<input className="input w-full" name="email" type="email" placeholder="Email"/><input className="input w-full" name="password" type="password" placeholder="Password"/><button className="btn w-full">Login</button></form> }

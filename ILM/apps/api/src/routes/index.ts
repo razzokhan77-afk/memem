@@ -1,0 +1,12 @@
+import { Router } from 'express';
+import { authRoutes } from './auth.routes.js';
+import { bookRoutes } from './book.routes.js';
+import { paymentRoutes } from './payment.routes.js';
+import { userRoutes } from './user.routes.js';
+import { adminRoutes } from './admin.routes.js';
+export const routes = Router();
+routes.use('/auth', authRoutes);
+routes.use('/books', bookRoutes);
+routes.use('/payments', paymentRoutes);
+routes.use('/users', userRoutes);
+routes.use('/admin', adminRoutes);
